@@ -75,7 +75,9 @@ struct PartyState {
 
 struct SessionDataState
 {
+   std::string joinCode;
    std::vector<std::pair<std::string, std::string>> publicFields;
+   std::vector<std::pair<std::string, std::string>> pack4Fields;
 
    struct RttItem {
       std::string datacenterId;

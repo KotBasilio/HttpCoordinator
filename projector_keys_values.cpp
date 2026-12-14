@@ -167,8 +167,13 @@ void FillMMSessionKv(GraphNode& n, const SessionState& s, const std::string& sid
       AddKv(n.kv, ("VARIANT_" + variant.first).c_str(), variant.second);
    }
 
+   AddKv(n.kv, "DATA_JOIN_CODE", s.data.joinCode);
+
    for (const auto& field : s.data.publicFields)
       AddKv(n.kv, ("DATA_PUBLIC_" + field.first).c_str(), field.second);
+
+   for (const auto& field : s.data.pack4Fields)
+      AddKv(n.kv, ("DATA_PACK4_" + field.first).c_str(), field.second);
 
    for (size_t i = 0; i < s.data.rttItems.size(); ++i) {
       const auto& item = s.data.rttItems[i];

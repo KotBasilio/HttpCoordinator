@@ -125,23 +125,11 @@ static bool ParseMMSessionMemberData(const Json& memberData,
    return true;
 }
 
-static bool ParseSessionPublicFields(const Json& envelope,
+static void CollectScalarObjectFields(const Json& obj,
    std::vector<std::pair<std::string, std::string>>& fields)
 {
-   const std::string data = GetStr(envelope, "data", "");
-   if (data.empty())
-      return false;
-
-   const Json parsed = Json::parse(data, nullptr, false);
-   if (!parsed.is_object())
-      return false;
-
-   const auto itPublic = parsed.find("public");
-   if (itPublic == parsed.end() || !itPublic->is_object())
-      return false;
-
    fields.clear();
-   for (const auto& [key, value] : itPublic->items()) {
+   for (const auto& [key, value] : obj.items()) {
       if (!value.is_string() && !value.is_number() && !value.is_boolean())
          continue;
 
@@ -150,7 +138,72 @@ static bool ParseSessionPublicFields(const Json& envelope,
 
    std::sort(fields.begin(), fields.end(),
       [](const auto& a, const auto& b) { return a.first < b.first; });
-   return true;
+}
+
+static bool LooksLikeLegacyPack4Object(const Json& obj)
+{
+   if (!obj.is_object() || obj.contains("pack4") || obj.contains("joinCode") || obj.contains("public"))
+      return false;
+
+   return obj.contains("GameSessionId")
+      || obj.contains("SessionListenPort")
+      || obj.contains("SessionOwnerName");
+}
+
+static bool ApplyParsedSessionAppPayload(SessionDataState& state, const Json& payload)
+{
+   if (!payload.is_object())
+      return false;
+
+   bool changed = false;
+
+   const bool hasPack4 = payload.contains("pack4") || LooksLikeLegacyPack4Object(payload);
+   if (const auto itJoinCode = payload.find("joinCode");
+       itJoinCode != payload.end() && itJoinCode->is_string()) {
+      const std::string nextJoinCode = itJoinCode->get<std::string>();
+      if (state.joinCode != nextJoinCode) {
+         state.joinCode = nextJoinCode;
+         changed = true;
+      }
+   } else if (hasPack4 && !state.joinCode.empty()) {
+      state.joinCode.clear();
+      changed = true;
+   }
+
+   if (const auto itPublic = payload.find("public");
+       itPublic != payload.end() && itPublic->is_object()) {
+      std::vector<std::pair<std::string, std::string>> publicFields;
+      CollectScalarObjectFields(*itPublic, publicFields);
+      if (state.publicFields != publicFields) {
+         state.publicFields = std::move(publicFields);
+         changed = true;
+      }
+   }
+
+   const Json* pack4Source = nullptr;
+   Json parsedPack4String;
+   if (const auto itPack4 = payload.find("pack4"); itPack4 != payload.end()) {
+      if (itPack4->is_object()) {
+         pack4Source = &(*itPack4);
+      } else if (itPack4->is_string()) {
+         parsedPack4String = Json::parse(itPack4->get<std::string>(), nullptr, false);
+         if (parsedPack4String.is_object())
+            pack4Source = &parsedPack4String;
+      }
+   } else if (LooksLikeLegacyPack4Object(payload)) {
+      pack4Source = &payload;
+   }
+
+   if (pack4Source) {
+      std::vector<std::pair<std::string, std::string>> pack4Fields;
+      CollectScalarObjectFields(*pack4Source, pack4Fields);
+      if (state.pack4Fields != pack4Fields) {
+         state.pack4Fields = std::move(pack4Fields);
+         changed = true;
+      }
+   }
+
+   return changed;
 }
 
 static bool ParseSessionRttItems(const Json& envelope,
@@ -195,16 +248,23 @@ static bool ApplySessionLevelData(SessionState& sess, const Json& gameData)
       return false;
 
    const Json envelope = Json::parse(envelopeData, nullptr, false);
-   if (!envelope.is_object())
-      return false;
+   if (!envelope.is_object()) {
+      // Backward compatibility: older SDK traces placed a bare joinCode string here.
+      return SetIfDifferent(sess.data.joinCode, envelopeData);
+   }
 
    bool changed = false;
+   changed |= ApplyParsedSessionAppPayload(sess.data, envelope);
 
-   std::vector<std::pair<std::string, std::string>> publicFields;
-   if (ParseSessionPublicFields(envelope, publicFields) &&
-       sess.data.publicFields != publicFields) {
-      sess.data.publicFields = std::move(publicFields);
-      changed = true;
+   const std::string innerData = GetStr(envelope, "data", "");
+   if (!innerData.empty()) {
+      const Json innerParsed = Json::parse(innerData, nullptr, false);
+      if (innerParsed.is_object()) {
+         changed |= ApplyParsedSessionAppPayload(sess.data, innerParsed);
+      } else if (!envelope.contains("joinCode")) {
+         // Backward compatibility: bare joinCode in gameData.data.data when joinCode key is missing.
+         changed |= SetIfDifferent(sess.data.joinCode, innerData);
+      }
    }
 
    std::vector<SessionDataState::RttItem> rttItems;

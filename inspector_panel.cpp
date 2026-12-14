@@ -443,6 +443,16 @@ static bool ParseSessionPublicKvKey(std::string_view key, std::string& fieldName
    return true;
 }
 
+static bool ParseSessionPack4KvKey(std::string_view key, std::string& fieldName)
+{
+   static constexpr std::string_view prefix = "DATA_PACK4_";
+   if (key.substr(0, prefix.size()) != prefix || key.size() <= prefix.size())
+      return false;
+
+   fieldName = std::string(key.substr(prefix.size()));
+   return true;
+}
+
 static bool ParseRttKvKey(std::string_view key, int& rttIndex, std::string& fieldName)
 {
    static constexpr std::string_view prefix = "RTT_";
@@ -527,7 +537,9 @@ void InspectorPanel::DrawKvCopyButton(int rowIndex, const std::string& key, cons
 void InspectorPanel::DrawKeyValTable(const GraphNode& n)
 {
    std::vector<std::pair<std::string, std::string>> flatRows;
+   std::string sessionJoinCode;
    std::vector<std::pair<std::string, std::string>> sessionPublicRows;
+   std::vector<std::pair<std::string, std::string>> sessionPack4Rows;
    std::vector<GroupedRttKv> sessionRttItems;
    std::vector<GroupedMemberKv> groupedMembers;
 
@@ -536,9 +548,19 @@ void InspectorPanel::DrawKeyValTable(const GraphNode& n)
       std::map<int, GroupedRttKv> groupedRtt;
       for (const auto& kv : n.kv) {
          if (n.kind == NodeKind::MMSession) {
+            if (kv.first == "DATA_JOIN_CODE") {
+               sessionJoinCode = kv.second;
+               continue;
+            }
+
             std::string fieldName;
             if (ParseSessionPublicKvKey(kv.first, fieldName)) {
                sessionPublicRows.push_back({ fieldName, kv.second });
+               continue;
+            }
+
+            if (ParseSessionPack4KvKey(kv.first, fieldName)) {
+               sessionPack4Rows.push_back({ fieldName, kv.second });
                continue;
             }
 
@@ -602,7 +624,7 @@ void InspectorPanel::DrawKeyValTable(const GraphNode& n)
       };
 
       auto drawSessionDataRows = [&](int& rowIndex) {
-         if (sessionPublicRows.empty() && sessionRttItems.empty())
+         if (sessionJoinCode.empty() && sessionPublicRows.empty() && sessionPack4Rows.empty() && sessionRttItems.empty())
             return;
 
          ImGui::TableNextRow();
@@ -616,6 +638,19 @@ void InspectorPanel::DrawKeyValTable(const GraphNode& n)
 
          if (!sessionDataOpen)
             return;
+
+         if (!sessionJoinCode.empty()) {
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0);
+            ImGui::Indent();
+            ImGui::TextUnformatted("joinCode");
+            ImGui::Unindent();
+            ImGui::TableSetColumnIndex(1);
+            DrawMaybeClickableKvValue(sessionJoinCode);
+            ImGui::TableSetColumnIndex(2);
+            DrawKvCopyButton(rowIndex, "DATA_JOIN_CODE", sessionJoinCode);
+            ++rowIndex;
+         }
 
          if (!sessionPublicRows.empty()) {
             ImGui::TableNextRow();
@@ -638,6 +673,33 @@ void InspectorPanel::DrawKeyValTable(const GraphNode& n)
                   DrawMaybeClickableKvValue(field.second);
                   ImGui::TableSetColumnIndex(2);
                   DrawKvCopyButton(rowIndex, "DATA_PUBLIC_" + field.first, field.second);
+                  ++rowIndex;
+               }
+               ImGui::TreePop();
+            }
+         }
+
+         if (!sessionPack4Rows.empty()) {
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0);
+            const bool pack4Open = ImGui::TreeNodeEx("session_data_pack4",
+               ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanFullWidth, "pack4");
+            ImGui::TableSetColumnIndex(1);
+            ImGui::TextUnformatted("");
+            ImGui::TableSetColumnIndex(2);
+            ImGui::Dummy(ImVec2(0.0f, 0.0f));
+
+            if (pack4Open) {
+               for (const auto& field : sessionPack4Rows) {
+                  ImGui::TableNextRow();
+                  ImGui::TableSetColumnIndex(0);
+                  ImGui::Indent();
+                  ImGui::TextUnformatted(field.first.c_str());
+                  ImGui::Unindent();
+                  ImGui::TableSetColumnIndex(1);
+                  DrawMaybeClickableKvValue(field.second);
+                  ImGui::TableSetColumnIndex(2);
+                  DrawKvCopyButton(rowIndex, "DATA_PACK4_" + field.first, field.second);
                   ++rowIndex;
                }
                ImGui::TreePop();

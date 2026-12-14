@@ -32,4 +32,8 @@ Optional format for new notes:
 
 ## Open Notes
 
-No open notes.
+### 2026-12-14 — Forge — MMSession `GAME DATA` adds `joinCode` and `pack4`
+- Touching: `inspector_panel.cpp` (`DrawKeyValTable`), alongside Forge-owned `live_state.h`, `presence_ingestion.cpp`, `projector_keys_values.cpp`.
+- Needs from other lane: None (pure table rows/tree under existing `GAME DATA` block on `NodeKind::MMSession`; no icon/texture/badge changes).
+- Risk: Low — existing `DATA_PUBLIC_*`, `RTT_*`, and `MEMBER_*` rendering unchanged.
+- Status: Landed on `main`.
