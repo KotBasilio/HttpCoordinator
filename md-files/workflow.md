@@ -38,7 +38,7 @@ Process:
 4️⃣ When bridging to Win11 company repo (`md-files/company_repo.txt`, currently `/mnt/c/projects/imgui-coo`) is requested or part of the task:
    - Run `./bridges/linbridge ToWin` (or `ToCodex` when syncing Archy's generated files back from Win11).
    - Read `md-files/ticket_id.txt`. Never push any company repository.
-   - If creating a company commit (when requested), prefix with `[<TICKET-ID>]` (e.g. `[HDR-23722] ...`); if `HEAD` is already an unpushed local commit for the current ticket, amend it, otherwise create a new local commit. If `ticket_id.txt` is `🎐` or unclear, ask Archy before committing to a company repo.
+   - If creating a company commit (when requested), prefix with `[<TICKET-ID>]` (e.g. `[HDR-23722] ...`); if `HEAD` is already an unpushed local commit for the current ticket, amend it, otherwise create a new local commit. If `ticket_id.txt` is a non-ticket sentinel (`🎐` or `🧬`) or unclear, ask Archy before committing to a company repo.
 5️⃣ Report bridge state, the private commit, and any company commit with owner and branch-ahead state. Report blockers without claiming completion.
 
 Repository policy:
@@ -51,9 +51,9 @@ Repository policy:
 Every completed private C&P includes its push; do not leave Archy a manual private-push step. Company commits remain local for Archy's review and push authority.
 
 🎫 G-jira <prefix>
-Purpose: Transition to a Jira ticket or the exact off-work sentinel `🎐` while preserving learned interfaces.
+Purpose: Transition to a Jira ticket or an exact non-ticket sentinel (`🎐` off-work, `🧬` LL/field evolution) while preserving learned interfaces.
 Process:
-0️⃣ Normalize Jira IDs to unbracketed uppercase `<PROJECT>-<NUMBER>`; preserve `🎐`; reject malformed input.
+0️⃣ Normalize Jira IDs to unbracketed uppercase `<PROJECT>-<NUMBER>`; preserve `🎐` and `🧬`; reject malformed input.
 1️⃣ Write the new ticket sentinel to `md-files/ticket_id.txt` and update `active.md` if focus changes.
 2️⃣ C&P the private transition.
 

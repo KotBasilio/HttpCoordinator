@@ -24,4 +24,4 @@ The tool visualizes runtime multiplayer/session behavior by turning noisy reques
 - Keep teardown truthful: finished SC/server and empty MM entities disappear from the graph and resist stale-packet rehydration unless a valid new lifecycle start is observed.
 - Keep visual/texture/LOD plumbing under `Lumen/` aligned with `bridges/linbridge` and `bridges/bridge.ps1`; keep User badges (`online/offline`, `owner/leader`, `local`) as overlays rather than graph nodes, and keep `UserState::isLocal` evidence-backed.
 - Promote deferred ideas from `md-files/tickets.md` only when a task or new evidence calls for them.
-- Active ticket sentinel lives in `md-files/ticket_id.txt` (currently `🎐`, after closing `[HDR-23722]`).
+- Active ticket sentinel lives in `md-files/ticket_id.txt` (currently `🧬` — LL/field architecture evolution).
