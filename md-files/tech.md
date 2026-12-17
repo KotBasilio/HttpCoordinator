@@ -320,6 +320,10 @@ Copy button behavior:
 
 MMSession Inspector presentation:
 - projected `DATA_PUBLIC_<field>` rows are grouped under `GAME DATA -> public`;
+- projected `DATA_JOIN_CODE` and `DATA_PACK4_<field>` rows (decoded from the
+  multiplexed `gameData.data.data` JSON envelope) are grouped under `GAME DATA`
+  (`joinCode` + `pack4` subtree) on `NodeKind::MMSession` only (not mirrored
+  onto `User` or `Party`);
 - complete `RTT_<index>_DATACENTER_ID` + `RTT_<index>_MS` pairs are grouped
   under `GAME DATA -> RTT[size=N]` and displayed as `datacenter -> N ms`;
 - incomplete RTT pairs remain visible as ordinary flat evidence rows;
@@ -334,15 +338,13 @@ Logs are part of the development workflow.
 
 ## WSL Setup Health
 
-Doctor lane owns setup-health checks for the WSL Codex surface. Start with the
-direct WSL repo path and ordinary shell/git/tool commands before trying
-workarounds.
+Start with the direct WSL repo path and ordinary shell/git/tool commands before
+trying workarounds.
 
 Current bridge/setup surface:
 - `bridges/bridge.ps1` is the supported Windows/PowerShell bridge entry point.
 - `bridges/linbridge` is the supported WSL/Bash bridge entry point.
 - `bridges/README.md` documents both directions and path configuration.
-- No persistent NVM installation log is part of the current bridge/setup surface.
 
 ## Texture LODs
 
@@ -372,17 +374,16 @@ Archy bridges code between the WSL subset and the full Win11 project with script
 
 Current bridge convention:
 
-- Forge/core files mirror flat at repo root.
-- Lumen visual/texture files mirror flat under `Lumen/`.
+- Core reducer/projector/UI files mirror flat at repo root.
+- Visual/texture files mirror flat under `Lumen/`.
 - Windows/PowerShell entry point is `bridges/bridge.ps1`:
   - `.\bridge.ps1 -Direction ToCodex`
   - `.\bridge.ps1 -Direction ToWin`
 - WSL/Bash entry point is `bridges/linbridge`:
   - `./linbridge ToCodex`
   - `./linbridge ToWin`
-- Bridge scripts should keep matching Forge/Lumen file arrays.
-- Codex commits here are review artifacts and collaboration checkpoints.
-- Archy reviews, compiles, runs, and makes production-repo commits afterward.
+- Bridge scripts should keep matching root and `Lumen/` file arrays.
+- WSL commits here are review artifacts and collaboration checkpoints; company commits live in the Win11 repo (`md-files/company_repo.txt`) and are never pushed automatically.
 
 Do not worry about `.vcxproj` updates unless explicitly asked; Archy often handles them in the Win11 project.
 
